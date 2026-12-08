@@ -392,7 +392,8 @@
     if(bandR > L && bandL < W-R){
       var bl = Math.max(bandL,L), br = Math.min(bandR,W-R);
       s += '<rect x="'+bl.toFixed(1)+'" y="'+T+'" width="'+(br-bl).toFixed(1)+'" height="'+(H-T-B)+'" rx="4" fill="rgba(232,163,61,.07)"/>';
-      s += '<text x="'+((bl+br)/2).toFixed(1)+'" y="'+(T-5)+'" fill="#9C9083" font-size="9" text-anchor="middle">睡眠</text>';
+      var cx=(bl+br)/2; var anc = cx > W-40 ? "end" : (cx < 40 ? "start" : "middle");
+      s += '<text x="'+cx.toFixed(1)+'" y="'+(T-5)+'" fill="#9C9083" font-size="9" text-anchor="'+anc+'">睡眠</text>';
     }
     s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(SAFE).toFixed(1)+'" y2="'+y(SAFE).toFixed(1)+'" stroke="rgba(242,234,223,.18)" stroke-dasharray="3 4"/>';
     s += '<text x="'+(W-R)+'" y="'+(y(SAFE)-5).toFixed(1)+'" fill="#6E6459" font-size="9" text-anchor="end">50mg 睡眠线</text>';
@@ -404,8 +405,9 @@
       s += '<text x="'+x(now).toFixed(1)+'" y="'+(y(nowMg)-9).toFixed(1)+'" fill="#F5C06B" font-size="11" font-weight="700" text-anchor="middle">'+Math.round(nowMg)+'</text>';
     }
     [0,6,12,18,24].forEach(function(h){
-      var tt = now + h*60;
-      s += '<text x="'+x(tt).toFixed(1)+'" y="'+(H-8)+'" fill="#6E6459" font-size="9" text-anchor="middle">'+hhmm(tt)+'</text>';
+      var tt = now + h*60; var px = x(tt);
+      var anchor = px > W-30 ? "end" : (px < 30 ? "start" : "middle");
+      s += '<text x="'+px.toFixed(1)+'" y="'+(H-8)+'" fill="#6E6459" font-size="9" text-anchor="'+anchor+'">'+hhmm(tt)+'</text>';
     });
     $("curve").innerHTML = '<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">'+
       '<stop offset="0" stop-color="#E8A33D" stop-opacity=".28"/><stop offset="1" stop-color="#E8A33D" stop-opacity="0"/></linearGradient></defs>'+s;
@@ -558,6 +560,16 @@
     renderDrinks();
     render(false);
     track("view",{});
+    // 订阅通道探测：接口应用没开通时先把表单收起来，避免点了没反应
+    (function probe(){
+      var cta = $("cta");
+      send("probe_"+tag(), {}).then(function(r){ if(!(r&&r.ok)) hide(); }).catch(hide);
+      function hide(){
+        var f = $("subForm"); if(f) f.style.display="none";
+        var n = $("subNote");
+        if(n) n.textContent = "订阅通道正在开通，先把这张卡存下来，明天再来算一次。";
+      }
+    })();
     var session = {clicks:0, shared:0, dwell:Date.now()};
     document.addEventListener("visibilitychange", function(){
       if(document.hidden && !session.sent){
